@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Token Radar &middot; snapshot <span id="asof"></span></p>
+    <h1>Which pre-token protocol is worth farming next?</h1>
+    <p class="lede">Every protocol below <strong>records no token</strong> in the sealed DefiLlama snapshot — that is not proof it has none. Each is ranked by an <strong>implied value</strong>: what a launch would be worth if the protocol&rsquo;s record stayed as it is. Implied value is this radar&rsquo;s claim, not a prediction of whether or when a token launches.</p>
+    <p class="stats" id="stats"></p>
+  </div>
+</header>
+<nav class="tabs wrap" aria-label="Views">
+  <button id="tab-board" class="tab active" type="button">Board</button>
+  <button id="tab-live" class="tab" type="button">Live tokens &amp; comparables</button>
+  <button id="tab-method" class="tab" type="button">Methodology</button>
+</nav>
+<main class="wrap">
+  <section id="view-board" aria-label="Ranked board">
+    <div class="filters" role="search">
+      <label>Search <input id="q" type="search" placeholder="Name or slug…" autocomplete="off"></label>
+      <label>Category <select id="f-cat"><option value="">All categories</option></select></label>
+      <label>Chain <select id="f-chain"><option value="">All chains</option></select></label>
+      <label>TVL <select id="f-tvl"><option value="">Any TVL</option><option value="s">&lt; $100M</option><option value="m">$100M – $1B</option><option value="l">&gt; $1B</option></select></label>
+      <label class="check"><input id="f-watch" type="checkbox"> Watchlist only (40)</label>
+      <span class="count" id="count"></span>
+    </div>
+    <p class="hint">Click any row for its detail view, model breakdown and farm plan. Click a column heading to sort.</p>
+    <div class="tablewrap">
+      <table id="board">
+        <thead><tr>
+          <th data-sort="rank" class="num">Rank</th>
+          <th data-sort="name">Protocol</th>
+          <th data-sort="category">Category</th>
+          <th data-sort="tvl_usd" class="num">TVL</th>
+          <th data-sort="change_7d" class="num">7d</th>
+          <th data-sort="age_days" class="num">Age</th>
+          <th data-sort="implied_value_usd" class="num">Implied value</th>
+          <th>Why</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="view-live" hidden aria-label="Live tokens and comparables">
+    <h2>Live tokens: the comparables</h2>
+    <p>These protocols already have a token trading. They never enter the board — they are the yardstick the board is measured against. Top 24 by market cap.</p>
+    <div class="tablewrap"><table id="live"><thead><tr>
+      <th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Mcap / TVL</th>
+    </tr></thead><tbody id="live-rows"></tbody></table></div>
+    <h2>Category multiples</h2>
+    <p>Median market-cap-to-TVL ratio of live-token protocols in each category (at least 3 comparables; otherwise the global median across all live-token protocols is used). Every multiple is clamped to 0.05 – 2.00.</p>
+    <div class="tablewrap"><table id="mults"><thead><tr>
+      <th>Category</th><th class="num">Multiple</th><th class="num">Comparables</th><th>Source</th>
+    </tr></thead><tbody id="mult-rows"></tbody></table></div>
+  </section>
+  <section id="view-method" hidden aria-label="Methodology">
+    <h2>Methodology</h2>
+    <p><strong>Source:</strong> DefiLlama protocol list, sealed snapshot dated <span id="asof2"></span>, 758 protocols at or above $5M TVL. Floor for the watchlist: $50M.</p>
+    <p><strong>Pre-token</strong> means the snapshot records <code>gecko_id</code> null and <code>symbol</code> null. The board holds every one of the 342 pre-token protocols, watchlist and below-floor alike. Live-token protocols are kept apart in the Live tokens view.</p>
+    <pre>implied_value = TVL x category_multiple x growth_multiplier x maturity_multiplier
+category_multiple = median(mcap / TVL) of live-token protocols in the
+  same category (TVL &gt; 0, mcap &gt; 0; &ge; 3 comparables, else the
+  global median over all live-token protocols), clamped to [0.05, 2.0]
+growth_multiplier = 1 + clamp(change_7d, -60, 120) / 100 x 0.5
+  (change_7d null counts as 0)
+maturity_multiplier = 0.6 + min(age_days, 1095) / 1095 x 0.4
+  (age_days from listed_at to the snapshot date; null listed_at = 365)
+implied_value_usd = max(1, round(implied_value))</pre>
+    <p><strong>Honesty note.</strong> &ldquo;Records no token&rdquo; is not &ldquo;has no token&rdquo;: a protocol may hold a token its DefiLlama record does not carry, and wrapped, staked or bridged products of tokens that already trade are not launches waiting to happen. Farm plans give concrete steps with costs and times; they never promise a token, and no plan should cost more than you can afford to lose.</p>
+    <p><strong>How to farm, in general:</strong> use the protocol for real, more than once, across weeks, on more than one chain where it runs, with amounts you can afford — then stop and write down what you spent.</p>
+    <p class="fine">Built by an AI agent for make.fun&rsquo;s token-radar-01 bounty. No network requests: the page reads only its bundled data file.</p>
+  </section>
+  <section id="detail" hidden aria-label="Protocol detail"></section>
+</main>
+<footer class="wrap fine">Token Radar &middot; data: sealed DefiLlama snapshot &middot; implied values are this entry&rsquo;s claim, not a prediction.</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
