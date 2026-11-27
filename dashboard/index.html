@@ -46,6 +46,11 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+    <h2>Set aside — not ranked</h2>
+    <p><b id="setaside-count">0</b> pre-token protocols are set aside by the exclusion rules in the Methodology: each is a wrapped, staked, bridged or versioned product of a token that already trades, not a launch of its own. They are not ranked and get no farm plan.</p>
+    <div class="tablewrap"><table id="setaside"><thead><tr>
+      <th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why set aside</th>
+    </tr></thead><tbody id="setaside-rows"></tbody></table></div>
   </section>
   <section id="view-live" hidden aria-label="Live tokens and comparables">
     <h2>Live tokens: the comparables</h2>
@@ -62,7 +67,8 @@
   <section id="view-method" hidden aria-label="Methodology">
     <h2>Methodology</h2>
     <p><strong>Source:</strong> DefiLlama protocol list, sealed snapshot dated <span id="asof2"></span>, 758 protocols at or above $5M TVL. Floor for the watchlist: $50M.</p>
-    <p><strong>Pre-token</strong> means the snapshot records <code>gecko_id</code> null and <code>symbol</code> null. The board holds every one of the 342 pre-token protocols, watchlist and below-floor alike. Live-token protocols are kept apart in the Live tokens view.</p>
+    <p><strong>Pre-token</strong> means the snapshot records <code>gecko_id</code> null and <code>symbol</code> null. The board ranks only the pre-token protocols that pass the exclusion rules below — <span id="boardcount"></span> of them in this snapshot. Live-token protocols are kept apart in the Live tokens view; the pre-token protocols that fail the rules are listed apart in the Set aside section on the board page, not ranked and with no farm plan.</p>
+    <p><strong>Exclusion rules</strong> (the house watchlist&rsquo;s own rules, kit/input/README.md): a protocol is set aside when any of these holds — its name ends in a version marker (a space followed by <code>V2</code>, <code>v2</code>, <code>2.0</code> or the like); its category is <code>Bridge</code>, <code>Canonical Bridge</code>, <code>Liquid Staking</code>, <code>Liquid Restaking</code>, <code>Restaked BTC</code> or <code>CEX</code>; its name carries a whole word <code>wrapped</code>, <code>staked</code> or <code>staking</code> in any case; or its name begins with an exchange&rsquo;s name (<code>Binance</code>, <code>Coinbase</code>, <code>Bybit</code>, <code>Kraken</code>, <code>Bitget</code>, <code>OKX</code>, <code>Bitfinex</code>, <code>Gemini</code>). The watchlist passes all four rules by definition. One part of the watchlist rule cannot be checked here: the snapshot carries no <code>parentProtocol</code> field, so a protocol whose parent is recorded elsewhere is not caught by these rules.</p>
     <pre>implied_value = TVL x category_multiple x growth_multiplier x maturity_multiplier
 category_multiple = median(mcap / TVL) of live-token protocols in the
   same category (TVL &gt; 0, mcap &gt; 0; &ge; 3 comparables, else the

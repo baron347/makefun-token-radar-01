@@ -6,6 +6,19 @@
 // board; they are the comparables that calibrate the model and they are
 // shown apart in the dashboard's "Live tokens" view.
 //
+// The board ranks only the pre-token protocols that pass the house
+// watchlist's own exclusion rules (kit/input/README.md): no version
+// marker at the end of the name, no Bridge / Canonical Bridge / Liquid
+// Staking / Liquid Restaking / Restaked BTC / CEX category, no whole
+// word wrapped / staked / staking in the name, and no name beginning
+// with an exchange's name. The excluded protocols are listed apart in
+// "Set aside": they are wrapped, staked, bridged or versioned products
+// of a token that already trades, not launches of their own, so they are
+// not ranked and get no farm plan. parentProtocol is not one of the
+// snapshot's ten fields, so that part of the watchlist rule cannot be
+// checked here; the watchlist itself was built with it and passes all
+// four checkable rules by definition (asserted in buildRadar).
+//
 // implied_value_usd =
 //   tvl_usd * category_multiple * growth_multiplier * maturity_multiplier
 // category_multiple = median(mcap/tvl) over live-token protocols in the
@@ -73,6 +86,16 @@ export interface LiveRow {
   ratio: number;
 }
 
+/** A pre-token protocol set aside by the board's exclusion rules: shown
+ *  apart, never ranked, never given a farm plan. */
+export interface SetAsideRow {
+  slug: string;
+  name: string;
+  category: string | null;
+  tvl_usd: number;
+  reason: string;
+}
+
 export interface MultipleRow {
   category: string;
   multiple: number;
@@ -86,6 +109,7 @@ export interface RadarData {
   floor_usd: number;
   watchlist: string[];
   rows: BoardRow[];
+  set_aside: SetAsideRow[];
   live: LiveRow[];
   multiples: MultipleRow[];
   stats: {
@@ -94,6 +118,7 @@ export interface RadarData {
     live_token: number;
     watchlist: number;
     board_rows: number;
+    excluded: number;
     global_multiple: number;
   };
 }
@@ -302,10 +327,80 @@ export function farmSteps(p: SnapshotProtocol): string[] {
   return steps.slice(0, 12);
 }
 
+/** The house watchlist's own exclusion rules (kit/input/README.md),
+ *  applied to the board. parentProtocol is not in the snapshot, so it
+ *  cannot be checked; the four rules below are the checkable part. */
+const EXCLUDED_CATEGORIES = new Set([
+  'Bridge',
+  'Canonical Bridge',
+  'Liquid Staking',
+  'Liquid Restaking',
+  'Restaked BTC',
+  'CEX',
+]);
+const EXCHANGE_PREFIXES = [
+  'Binance',
+  'Coinbase',
+  'Bybit',
+  'Kraken',
+  'Bitget',
+  'OKX',
+  'Bitfinex',
+  'Gemini',
+];
+const VERSION_RE = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
+const WRAPPED_WORD_RE = /\b(wrapped|staked|staking)\b/i;
+
+/** One-line reasons a pre-token protocol is set aside, one per rule it
+ *  breaks; empty when it passes all four rules and belongs on the board. */
+export function exclusionReasons(p: SnapshotProtocol): string[] {
+  const reasons: string[] = [];
+  if (VERSION_RE.test(p.name)) reasons.push('name ends in a version marker');
+  if (p.category !== null && EXCLUDED_CATEGORIES.has(p.category)) {
+    reasons.push(`category ${p.category}`);
+  }
+  const word = WRAPPED_WORD_RE.exec(p.name);
+  if (word) reasons.push(`name carries the word '${word[1]!.toLowerCase()}'`);
+  const exch = EXCHANGE_PREFIXES.find((e) => p.name.startsWith(e));
+  if (exch) reasons.push(`name begins with exchange '${exch}'`);
+  return reasons;
+}
+
 export function buildRadar(snapshot: Snapshot): RadarData {
   const asOf = snapshot.as_of;
   const live = snapshot.protocols.filter((p) => !isPreToken(p));
   const pre = snapshot.protocols.filter(isPreToken);
+
+  // The board ranks only pre-token protocols that pass the exclusion
+  // rules; the rest are set aside, listed apart, never ranked.
+  const watch = new Set(snapshot.watchlist);
+  const setAside: SetAsideRow[] = [];
+  const boardPool: SnapshotProtocol[] = [];
+  for (const p of pre) {
+    const reasons = exclusionReasons(p);
+    if (reasons.length > 0) {
+      setAside.push({
+        slug: p.slug,
+        name: p.name,
+        category: p.category,
+        tvl_usd: p.tvl_usd,
+        reason:
+          `${reasons.join('; ')} — a wrapped, staked, bridged or versioned ` +
+          `product of a token that already trades, not a launch of its own.`,
+      });
+    } else {
+      boardPool.push(p);
+    }
+  }
+  setAside.sort((a, b) => b.tvl_usd - a.tvl_usd || a.slug.localeCompare(b.slug));
+  // The watchlist passes these exclusions by definition; fail loudly
+  // instead of silently dropping a watchlist protocol from the board.
+  const setAsideSlugs = new Set(setAside.map((s) => s.slug));
+  for (const slug of snapshot.watchlist) {
+    if (setAsideSlugs.has(slug)) {
+      throw new Error(`watchlist slug ${slug} is excluded by the board rules; the watchlist must pass them by definition`);
+    }
+  }
 
   // Comparables: mcap/tvl ratios of live-token protocols, by category.
   const byCategory = new Map<string, number[]>();
@@ -343,8 +438,7 @@ export function buildRadar(snapshot: Snapshot): RadarData {
     return { multiple: globalMultiple, n: list ? list.length : 0 };
   };
 
-  const watch = new Set(snapshot.watchlist);
-  const rows: BoardRow[] = pre.map((p) => {
+  const rows: BoardRow[] = boardPool.map((p) => {
     const { multiple, n } = multipleFor(p.category);
     const growthPct = p.change_7d ?? 0;
     const growthMult = 1 + (clamp(growthPct, -60, 120) / 100) * 0.5;
@@ -406,6 +500,7 @@ export function buildRadar(snapshot: Snapshot): RadarData {
     floor_usd: snapshot.floor_usd,
     watchlist: [...snapshot.watchlist].sort(),
     rows,
+    set_aside: setAside,
     live: liveRows,
     multiples,
     stats: {
@@ -414,6 +509,7 @@ export function buildRadar(snapshot: Snapshot): RadarData {
       live_token: live.length,
       watchlist: snapshot.watchlist.length,
       board_rows: rows.length,
+      excluded: setAside.length,
       global_multiple: Number(globalMultiple.toFixed(4)),
     },
   };

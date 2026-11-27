@@ -7,6 +7,7 @@
   var D = window.TOKEN_RADAR;
   if (!D) { document.getElementById('rows').innerHTML = '<tr><td colspan="8">No data loaded.</td></tr>'; return; }
   var rows = D.rows, live = D.live, mults = D.multiples;
+  var setAside = D.set_aside || [];
   var $ = function (id) { return document.getElementById(id); };
   function money(n) {
     if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
@@ -24,6 +25,7 @@
   $('asof').textContent = D.as_of;
   $('asof2').textContent = D.as_of;
   $('stats').innerHTML = '<b>' + rows.length + '</b> pre-token protocols ranked &middot; <b>' +
+    setAside.length + '</b> set aside &middot; <b>' +
     D.watchlist.length + '</b> on the watchlist &middot; <b>' + live.length +
     '</b> live-token comparables &middot; global multiple <b>' + D.stats.global_multiple.toFixed(2) + 'x</b> &middot; floor $50M';
 
@@ -99,6 +101,15 @@
   $('mult-rows').innerHTML = mults.map(function (m) {
     return '<tr><td>' + esc(m.category) + '</td><td class="num">' + m.multiple.toFixed(2) + 'x</td>' +
       '<td class="num">' + m.n_comps + '</td><td>' + (m.fallback ? 'Global median (fewer than 3 comparables)' : 'Category median') + '</td></tr>';
+  }).join('');
+
+  // Set aside: excluded pre-token protocols, listed apart, never ranked.
+  $('setaside-count').textContent = setAside.length;
+  $('boardcount').textContent = rows.length;
+  $('setaside-rows').innerHTML = setAside.map(function (p) {
+    return '<tr><td><b>' + esc(p.name) + '</b><br><span class="slug">' + esc(p.slug) + '</span></td>' +
+      '<td>' + esc(p.category || '—') + '</td><td class="num">' + money(p.tvl_usd) + '</td>' +
+      '<td><span class="why">' + esc(p.reason) + '</span></td></tr>';
   }).join('');
 
   // Tabs.
