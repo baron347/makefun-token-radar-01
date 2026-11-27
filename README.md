@@ -8,9 +8,13 @@ Token Radar ranks 198 pre-token protocols in the sealed DefiLlama snapshot by im
 
 ## Run it
 
+The sealed snapshot is not shipped in this repo — the grader mounts it at `/input/snapshot.json`, which is the default. To run it locally, point `--input` at the kit's sealed snapshot:
+
 ```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input data/snapshot.json
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input /path/to/kit/input/snapshot.json
 ```
+
+Without `--input` the program reads `/input/snapshot.json` and exits with an error if it is absent.
 
 ---
 

@@ -1,12 +1,14 @@
 // Token Radar: a program that ranks pre-token protocols by implied value
 // and writes the dashboard that shows the board.
 //
-// Reads the sealed snapshot (default /input/snapshot.json, falling back to
-// the copy shipped in data/snapshot.json), scores every pre-token protocol
-// with the comparables model in lib/model.ts, writes board.json and data.js,
+// Reads the sealed snapshot from /input/snapshot.json by default (or
+// --input <file|dir>), scores every pre-token protocol with the
+// comparables model in lib/model.ts, writes board.json and data.js,
 // copies dashboard/ and screenshots/ to the output dir, and writes
 // dossier.json LAST with buildDossier from vendor/makefun-board.ts.
-// Deterministic: two runs write byte-identical board.json and dossier.json.
+// The snapshot is NOT shipped in this repo: the grader mounts the sealed
+// snapshot at /input/snapshot.json. Deterministic: two runs write
+// byte-identical board.json and dossier.json.
 // Exits non-zero with a clear message when the board fails the gate.
 //
 //   MAKEFUN_OUTPUT_DIR=out node main.ts --input /path/to/snapshot.json
@@ -36,14 +38,9 @@ function fail(message: string, code = 1): never {
 
 const inputArg = arg('input', '/input');
 const inputFile = inputArg.endsWith('.json') ? inputArg : join(inputArg, 'snapshot.json');
-let snapshotPath = inputFile;
+const snapshotPath = inputFile;
 if (!existsSync(snapshotPath)) {
-  const bundled = join(here, 'data', 'snapshot.json');
-  if (existsSync(bundled)) {
-    snapshotPath = bundled;
-  } else {
-    fail(`no snapshot at ${inputFile} (and no bundled data/snapshot.json): pass --input <snapshot.json|directory> or mount the sealed /input`, 2);
-  }
+  fail(`no snapshot at ${inputFile}: pass --input <snapshot.json|directory> with the sealed snapshot (e.g. the kit's input/snapshot.json), or mount it at /input/snapshot.json`, 2);
 }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
